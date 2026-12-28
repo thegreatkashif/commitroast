@@ -1,2 +1,45 @@
-# commitroast
-Your repository is safe. Your pride isn't. Offline Git roasts, chaos meter, and zero dependencies.
+# CommitRoast
+
+**Your repository is safe. Your pride isn't.**
+
+A dependency-free, offline Git roaster. It turns your working-tree statistics into ridiculous developer jokes. No AI, no uploads, no actual judgment.
+
+## Try it
+
+```sh
+git clone https://github.com/thegreatkashif/commitroast.git
+cd commitroast
+python commitroast.py --demo
+```
+
+```text
+COMMITROAST | Git therapy
+Chaos meter [##########] 10/10
+
+  - 3 staged change(s). The wedding is planned. Still waiting for the commit.
+  - 5 unstaged change(s). Your working tree has commitment issues.
+  - 4 untracked item(s). Apparently the files are freelancing.
+  - Even Git is considering a career change.
+
+A joke, not a code-quality score.
+```
+
+## Roast an actual repo
+
+```sh
+python commitroast.py /path/to/repository
+python commitroast.py /path/to/repository --gentle
+python commitroast.py /path/to/repository --json
+```
+
+Requires Python 3.9+ and Git for real repositories. Demo mode needs only Python. The chaos score is a playful formula based on staged changes, unstaged changes and untracked items, capped at 10. Untracked directories may be counted as one item; no submodule inspection.
+
+Read-only Git commands count status entries and commits on the current branch. No file contents, names, commit messages, identities or remote URLs appear in the report. The tool does not create commits, edit files, contact GitHub, or send data anywhere. It is deliberately not a real code-quality score.
+
+## Tests
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+MIT licensed. Roast responsibly.
