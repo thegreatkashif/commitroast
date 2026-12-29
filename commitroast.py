@@ -39,7 +39,9 @@ def git(path, *args, allow_unborn=False):
 
 
 def collect(path):
-    git(path, "rev-parse", "--is-inside-work-tree")
+    in_work_tree = git(path, "rev-parse", "--is-inside-work-tree")
+    if in_work_tree.strip() != b"true":
+        raise RuntimeError("This is not a Git working tree. Point to a checkout, or try --demo.")
     head = git(path, "rev-parse", "--verify", "--quiet", "HEAD", allow_unborn=True)
     commits = int(git(path, "rev-list", "--count", "HEAD")) if head else 0
     raw = git(path, "status", "--porcelain=v1", "-z", "--no-renames",

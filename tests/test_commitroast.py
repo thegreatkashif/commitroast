@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,6 +51,21 @@ class GitTests(unittest.TestCase):
 
     def test_empty_repository(self):
         self.assertEqual(commitroast.collect(self.path), commitroast.Stats(0, 0, 0, 0))
+
+    def test_bare_repository_reports_worktree_error(self):
+        bare = self.path / "bare.git"
+        self.git("init", "--bare", "-q", str(bare))
+        result = subprocess.run(
+            [sys.executable, str(Path(commitroast.__file__).resolve()), str(bare), "--json"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("Point to a checkout", result.stderr)
+
+    def test_git_metadata_directory_reports_worktree_error(self):
+        with self.assertRaisesRegex(RuntimeError, "not a Git working tree"):
+            commitroast.collect(self.path / ".git")
 
     def test_counts_without_reading_or_outputting_names(self):
         tracked = self.path / "fictional-private-name.txt"
