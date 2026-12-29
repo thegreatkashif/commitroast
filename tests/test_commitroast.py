@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,23 @@ class GitTests(unittest.TestCase):
     def test_git_metadata_directory_reports_worktree_error(self):
         with self.assertRaisesRegex(RuntimeError, "not a Git working tree"):
             commitroast.collect(self.path / ".git")
+
+    def test_explicit_path_wins_over_inherited_git_environment(self):
+        other = self.path / "alternate"
+        self.git("init", "-q", str(other))
+        (other / "tracked.txt").write_text("fixture", encoding="utf-8")
+        self.git("-C", str(other), "add", "tracked.txt")
+        self.git("-C", str(other), "commit", "-qm", "Fixture")
+        result = subprocess.run(
+            [sys.executable, str(Path(commitroast.__file__).resolve()),
+             str(self.path), "--json"],
+            capture_output=True, text=True, check=False,
+            env={**os.environ, "GIT_DIR": str(other / ".git"),
+                 "GIT_WORK_TREE": str(other), "GIT_INDEX_FILE": str(other / ".git" / "index")},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["stats"],
+                         {"commits": 0, "staged": 0, "unstaged": 0, "untracked": 1})
 
     def test_counts_without_reading_or_outputting_names(self):
         tracked = self.path / "fictional-private-name.txt"
