@@ -32,7 +32,7 @@ python commitroast.py /path/to/repository --gentle
 python commitroast.py /path/to/repository --json
 ```
 
-Use Python 3.12 or 3.14 (tested in CI) and Git for real repositories. Demo mode needs only Python. The chaos score is a playful formula based on staged changes, unstaged changes and untracked items, capped at 10. Untracked directories may be counted as one item; no submodule inspection.
+Use Python 3.12 or 3.14 (tested in CI) and Git for real repositories. Demo mode needs only Python. Point CommitRoast at a checkout (including its subdirectories), not a bare repository or `.git` metadata directory. The chaos score is a playful formula based on staged changes, unstaged changes and untracked items, capped at 10. Untracked directories may be counted as one item; no submodule inspection.
 
 Read-only Git commands count status entries and commits on the current branch. No file contents, names, commit messages, identities or remote URLs appear in the report. The tool does not create commits, edit files, contact GitHub, or send data anywhere. It is deliberately not a real code-quality score.
 
