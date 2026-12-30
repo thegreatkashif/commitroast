@@ -2,6 +2,7 @@
 """Read-only Git roasts. Your repository is safe; your pride isn't."""
 import argparse
 import json
+import os
 import subprocess
 import sys
 from dataclasses import asdict, dataclass
@@ -19,13 +20,18 @@ class Stats:
 
 
 def git(path, *args, allow_unborn=False):
+    # A path argument must choose the checkout even when called from Git hooks.
+    env = os.environ.copy()
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
+                "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE"):
+        env.pop(key, None)
     # No shell, network operations, optional index writes, or fsmonitor hooks.
     try:
         result = subprocess.run(
             ["git", "--no-optional-locks", "-C", str(path),
              "-c", "core.fsmonitor=false", *args],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            check=False, timeout=10,
+            check=False, timeout=10, env=env,
         )
     except FileNotFoundError:
         raise RuntimeError("Git isn't installed. Try --demo for a roast.") from None
