@@ -102,6 +102,34 @@ class GitTests(unittest.TestCase):
                 self.assertEqual(json.loads(result.stdout)["stats"],
                                  {"commits": 0, "staged": 0, "unstaged": 0, "untracked": 1})
 
+    def test_inherited_history_overrides_do_not_change_commit_count(self):
+        for i in range(3):
+            self.git("commit", "--allow-empty", "-qm", f"Fixture {i}")
+        head = subprocess.check_output(
+            ["git", "-C", str(self.path), "rev-parse", "HEAD"], text=True,
+        )
+        with tempfile.TemporaryDirectory() as inherited:
+            boundary = Path(inherited) / "boundary"
+            boundary.write_text(head, encoding="ascii")
+            for key in ("GIT_SHALLOW_FILE", "GIT_GRAFT_FILE"):
+                with self.subTest(key=key):
+                    result = subprocess.run(
+                        [sys.executable, str(Path(commitroast.__file__).resolve()),
+                         str(self.path), "--json"],
+                        capture_output=True, text=True, check=False,
+                        env={**os.environ, key: str(boundary)},
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(json.loads(result.stdout)["stats"]["commits"], 3)
+
+    def test_real_shallow_checkout_still_counts_visible_history(self):
+        for i in range(3):
+            self.git("commit", "--allow-empty", "-qm", f"Fixture {i}")
+        with tempfile.TemporaryDirectory() as destination:
+            clone = Path(destination) / "shallow"
+            self.git("clone", "-q", "--depth=1", self.path.as_uri(), str(clone))
+            self.assertEqual(commitroast.collect(clone), commitroast.Stats(1, 0, 0, 0))
+
     def test_counts_without_reading_or_outputting_names(self):
         tracked = self.path / "fictional-private-name.txt"
         tracked.write_text("fixture", encoding="utf-8")
