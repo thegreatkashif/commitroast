@@ -85,6 +85,23 @@ class GitTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["stats"],
                          {"commits": 0, "staged": 0, "unstaged": 0, "untracked": 1})
 
+    def test_checkout_discovery_ignores_inherited_git_config_and_ceiling(self):
+        nested = self.path / "nested"
+        nested.mkdir()
+        (nested / "fixture.txt").write_text("fixture", encoding="utf-8")
+        for overrides in ({"GIT_CONFIG_COUNT": "not-a-number"},
+                          {"GIT_CEILING_DIRECTORIES": str(self.path)},
+                          {"GIT_CONFIG_PARAMETERS": "malformed"}):
+            with self.subTest(overrides=overrides):
+                result = subprocess.run(
+                    [sys.executable, str(Path(commitroast.__file__).resolve()),
+                     str(nested), "--json"], capture_output=True, text=True,
+                    check=False, env={**os.environ, **overrides},
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["stats"],
+                                 {"commits": 0, "staged": 0, "unstaged": 0, "untracked": 1})
+
     def test_counts_without_reading_or_outputting_names(self):
         tracked = self.path / "fictional-private-name.txt"
         tracked.write_text("fixture", encoding="utf-8")
