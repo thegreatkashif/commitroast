@@ -122,6 +122,44 @@ class GitTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(json.loads(result.stdout)["stats"]["commits"], 3)
 
+    def test_inherited_git_trace_destinations_do_not_create_logs(self):
+        tracked = self.path / "fictional-private-file.txt"
+        tracked.write_text("fixture", encoding="utf-8")
+        with tempfile.TemporaryDirectory() as destination:
+            traces = Path(destination)
+            env = {**os.environ, **{
+                key: str(traces / key)
+                for key in ("GIT_TRACE", "GIT_TRACE_SETUP", "GIT_TRACE_PERFORMANCE",
+                            "GIT_TRACE2", "GIT_TRACE2_EVENT", "GIT_TRACE2_PERF")
+            }}
+            result = subprocess.run(
+                [sys.executable, str(Path(commitroast.__file__).resolve()),
+                 str(self.path), "--json"], capture_output=True, text=True,
+                check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["stats"],
+                             {"commits": 0, "staged": 0, "unstaged": 0, "untracked": 1})
+            self.assertEqual(list(traces.iterdir()), [])
+
+    def test_git_trace2_configured_target_is_disabled(self):
+        with tempfile.TemporaryDirectory() as destination:
+            config = Path(destination) / "gitconfig"
+            target = Path(destination) / "event.log"
+            self.git("config", "--file", str(config), "trace2.eventTarget", str(target))
+            env = {key: value for key, value in os.environ.items()
+                   if not key.startswith("GIT_TRACE")}
+            env["GIT_CONFIG_GLOBAL"] = str(config)
+            result = subprocess.run(
+                [sys.executable, str(Path(commitroast.__file__).resolve()),
+                 str(self.path), "--json"], capture_output=True, text=True,
+                check=False, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["stats"],
+                             {"commits": 0, "staged": 0, "unstaged": 0, "untracked": 0})
+            self.assertFalse(target.exists())
+
     def test_real_shallow_checkout_still_counts_visible_history(self):
         for i in range(3):
             self.git("commit", "--allow-empty", "-qm", f"Fixture {i}")

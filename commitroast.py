@@ -29,6 +29,13 @@ def git(path, *args, allow_unborn=False):
                 "GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE", "GIT_PREFIX",
                 "GIT_SHALLOW_FILE"):
         env.pop(key, None)
+    # Git trace destinations can write logs even during read-only commands.
+    # Disable inherited trace settings and override configured Trace2 targets.
+    for key in tuple(env):
+        if key.startswith("GIT_TRACE"):
+            env[key] = "0"
+    for key in ("GIT_TRACE2", "GIT_TRACE2_EVENT", "GIT_TRACE2_PERF"):
+        env[key] = "0"
     # No shell, network operations, optional index writes, or fsmonitor hooks.
     try:
         result = subprocess.run(
