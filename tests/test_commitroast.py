@@ -22,6 +22,23 @@ class RoastTests(unittest.TestCase):
         self.assertEqual(data["chaos"], 10)
         self.assertIn("career change", " ".join(data["roasts"]))
 
+    def test_cli_closed_output_pipe_does_not_print_traceback(self):
+        for mode in ([], ["--json"]):
+            for buffering in ([], ["-u"]):
+                with self.subTest(mode=mode, buffering=buffering):
+                    reader, writer = os.pipe()
+                    os.close(reader)
+                    try:
+                        result = subprocess.run(
+                            [sys.executable, *buffering, str(Path(commitroast.__file__).resolve()),
+                             "--demo", *mode],
+                            stdout=writer, stderr=subprocess.PIPE, check=False,
+                        )
+                    finally:
+                        os.close(writer)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stderr, b"")
+
     def test_gentle_clean_and_spicy(self):
         stats = commitroast.Stats(4, 0, 0, 0)
         self.assertEqual(commitroast.roast(stats)["chaos"], 0)
