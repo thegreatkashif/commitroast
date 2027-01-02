@@ -124,4 +124,13 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        status = main()
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # A pipeline consumer may exit before the report is completely written.
+        # Redirect stdout so Python's shutdown flush cannot fail a second time.
+        with open(os.devnull, "wb") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+        status = 1
+    raise SystemExit(status)
